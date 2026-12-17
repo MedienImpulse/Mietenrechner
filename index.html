@@ -1,0 +1,2152 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Haushaltsbudget-Rechner — Wohnungs-Machbarkeitscheck</title>
+  <meta name="description" content="Interaktiver Haushaltsbudget-Rechner zur schnellen Prüfung der finanziellen Machbarkeit einer Wohnung mit Live-Kennzahlen, Diagrammen und Link-Sharing." />
+  <meta property="og:title" content="Haushaltsbudget-Rechner — Wohnungs-Machbarkeitscheck" />
+  <meta property="og:description" content="Interaktiver Haushaltsbudget-Rechner zur schnellen Prüfung der finanziellen Machbarkeit einer Wohnung mit Live-Kennzahlen, Diagrammen und Link-Sharing." />
+  <meta property="og:type" content="website" />
+  <style>
+    :root {
+      --bg-canvas: #f5f7fa;
+      --bg-surface: #ffffff;
+      --bg-subtle: #eef1f6;
+      --bg-input: #f8f9fc;
+      --border-hairline: #dfe4ec;
+      --border-strong: #c8d1de;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      --accent-primary: #1a73e8;
+      --accent-primary-hover: #155ec0;
+      --accent-wohnen: #1a73e8;
+      --accent-leben: #34a853;
+      --accent-mobil: #fbbc04;
+      --accent-extra: #7c3aed;
+
+      --status-good-text: #15803d;
+      --status-good-bg: rgba(22, 163, 74, 0.1);
+      --status-good-border: rgba(22, 163, 74, 0.25);
+
+      --status-warn-text: #b45309;
+      --status-warn-bg: rgba(217, 119, 6, 0.1);
+      --status-warn-border: rgba(217, 119, 6, 0.26);
+
+      --status-bad-text: #b91c1c;
+      --status-bad-bg: rgba(220, 38, 38, 0.1);
+      --status-bad-border: rgba(220, 38, 38, 0.26);
+
+      --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --focus-ring: 0 0 0 3px rgba(26, 115, 232, 0.22);
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 8px;
+      --transition-fast: 160ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    [data-theme="dark"] {
+      --bg-canvas: #0b0f17;
+      --bg-surface: #131924;
+      --bg-subtle: #1b2433;
+      --bg-input: #171f2d;
+      --border-hairline: #232d3f;
+      --border-strong: #324058;
+      --text-primary: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+
+      --accent-primary: #4d94ff;
+      --accent-primary-hover: #6aa6ff;
+
+      --status-good-text: #4ade80;
+      --status-good-bg: rgba(34, 197, 94, 0.14);
+      --status-good-border: rgba(34, 197, 94, 0.3);
+
+      --status-warn-text: #fbbf24;
+      --status-warn-bg: rgba(245, 158, 11, 0.14);
+      --status-warn-border: rgba(245, 158, 11, 0.3);
+
+      --status-bad-text: #f87171;
+      --status-bad-bg: rgba(239, 68, 68, 0.15);
+      --status-bad-border: rgba(239, 68, 68, 0.3);
+
+      --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.3);
+      --focus-ring: 0 0 0 3px rgba(77, 148, 255, 0.28);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--text-primary);
+      background-color: var(--bg-canvas);
+      transition: background-color var(--transition-fast), color var(--transition-fast);
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1;
+    }
+
+    button, input {
+      font-family: inherit;
+    }
+
+    :focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
+    }
+
+    /* App Container */
+    .app-shell {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px 24px 48px;
+    }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      padding-bottom: 18px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 8px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-hairline);
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
+    }
+
+    .btn:hover {
+      background-color: var(--bg-subtle);
+      border-color: var(--border-strong);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background-color: var(--accent-primary);
+      border-color: var(--accent-primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--accent-primary-hover);
+      border-color: var(--accent-primary-hover);
+    }
+
+    .btn-ghost {
+      background-color: transparent;
+      border-color: var(--border-hairline);
+      color: var(--text-secondary);
+    }
+
+    .btn-ghost:hover {
+      background-color: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+
+    .btn-add {
+      width: 100%;
+      justify-content: center;
+      border-style: dashed;
+      border-color: var(--border-strong);
+      background-color: transparent;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .btn-add:hover {
+      color: var(--text-primary);
+      border-color: var(--accent-primary);
+      background-color: var(--bg-subtle);
+    }
+
+    .btn-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-hairline);
+      background-color: var(--bg-surface);
+      color: var(--text-secondary);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+    }
+
+    .btn-icon:hover {
+      background-color: var(--bg-subtle);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .btn-remove {
+      width: 38px;
+      height: 38px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+    }
+
+    .btn-remove:hover {
+      background-color: var(--status-bad-bg);
+      color: var(--status-bad-text);
+      border-color: var(--status-bad-border);
+    }
+
+    .icon {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    /* Intro line */
+    .page-intro {
+      margin-bottom: 20px;
+    }
+
+    .page-headline {
+      margin: 0 0 4px;
+      font-size: clamp(1.45rem, 2.5vw, 1.9rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      text-wrap: balance;
+    }
+
+    .page-subtitle {
+      margin: 0;
+      font-size: 0.9375rem;
+      color: var(--text-secondary);
+    }
+
+    /* Main 2-Column Layout */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(350px, 0.85fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .inputs-column {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .summary-column {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      position: sticky;
+      top: 20px;
+    }
+
+    /* Surface Card */
+    .card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+    }
+
+    /* Income Card */
+    .income-card {
+      padding: 20px;
+    }
+
+    .income-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .income-label {
+      display: block;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .income-total-hint {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .netto-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .netto-input {
+      width: 100%;
+      min-height: 52px;
+      padding: 10px 44px 10px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-input);
+      color: var(--text-primary);
+      font-size: 1.5rem;
+      font-weight: 700;
+      transition: border-color var(--transition-fast), background-color var(--transition-fast);
+    }
+
+    .netto-input:focus {
+      outline: none;
+      border-color: var(--accent-primary);
+      box-shadow: var(--focus-ring);
+      background-color: var(--bg-surface);
+    }
+
+    .currency-suffix {
+      position: absolute;
+      right: 16px;
+      font-size: 1.125rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    /* Dynamic rows (Sonstige Einnahmen & Zusätzliche Ausgaben) */
+    .dynamic-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .dynamic-list:empty {
+      display: none;
+    }
+
+    .dynamic-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 132px 38px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .text-input,
+    .number-input {
+      width: 100%;
+      min-height: 40px;
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-hairline);
+      background-color: var(--bg-input);
+      color: var(--text-primary);
+      font-size: 0.9375rem;
+      transition: border-color var(--transition-fast), background-color var(--transition-fast);
+    }
+
+    .text-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .text-input:focus,
+    .number-input:focus {
+      outline: none;
+      border-color: var(--accent-primary);
+      box-shadow: var(--focus-ring);
+      background-color: var(--bg-surface);
+    }
+
+    .amount-input-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .amount-input-box .number-input {
+      padding-right: 28px;
+      text-align: right;
+      font-weight: 600;
+    }
+
+    .amount-unit {
+      position: absolute;
+      right: 10px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .add-row-action {
+      margin-top: 12px;
+    }
+
+    /* Accordion Categories */
+    .category-card {
+      overflow: hidden;
+    }
+
+    .accordion-trigger {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 20px;
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      cursor: pointer;
+      text-align: left;
+      transition: background-color var(--transition-fast);
+    }
+
+    .accordion-trigger:hover {
+      background-color: var(--bg-subtle);
+    }
+
+    .category-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .category-swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      flex-shrink: 0;
+      background-color: var(--cat-color);
+    }
+
+    .category-name {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .category-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .category-sum {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .chevron {
+      width: 18px;
+      height: 18px;
+      color: var(--text-muted);
+      transition: transform var(--transition-fast);
+    }
+
+    .accordion-trigger[aria-expanded="true"] .chevron {
+      transform: rotate(180deg);
+    }
+
+    .accordion-panel {
+      border-top: 1px solid var(--border-hairline);
+      padding: 4px 20px 18px;
+    }
+
+    .accordion-panel[hidden] {
+      display: none;
+    }
+
+    /* Expense Rows */
+    .expense-item {
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border-hairline);
+      transition: opacity var(--transition-fast);
+    }
+
+    .expense-item:last-child {
+      border-bottom: none;
+      padding-bottom: 2px;
+    }
+
+    .expense-item.is-disabled {
+      opacity: 0.52;
+    }
+
+    .expense-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .expense-label-wrap {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .expense-label {
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .expense-subnote {
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+    }
+
+    .mode-switch-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 30px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-subtle);
+      color: var(--text-primary);
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+    }
+
+    .mode-switch-btn:hover {
+      border-color: var(--accent-wohnen);
+    }
+
+    .mode-switch-btn[aria-pressed="true"] {
+      background-color: var(--accent-wohnen);
+      border-color: var(--accent-wohnen);
+      color: #ffffff;
+    }
+
+    .expense-controls {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 124px;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .slider-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    input[type="range"].range-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].range-slider:disabled {
+      cursor: not-allowed;
+    }
+
+    input[type="range"].range-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--cat-color, var(--accent-primary));
+      border: 2px solid var(--bg-surface);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+      cursor: pointer;
+      transition: transform var(--transition-fast);
+    }
+
+    input[type="range"].range-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.1);
+    }
+
+    input[type="range"].range-slider::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--cat-color, var(--accent-primary));
+      border: 2px solid var(--bg-surface);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+      cursor: pointer;
+    }
+
+    .range-bounds {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* Extra Expenses Card */
+    .extra-expenses-body {
+      padding: 4px 20px 18px;
+      border-top: 1px solid var(--border-hairline);
+    }
+
+    .extra-empty-hint {
+      margin: 12px 0 0;
+      font-size: 0.875rem;
+      color: var(--text-muted);
+    }
+
+    /* Hero Summary Card */
+    .hero-card {
+      padding: 22px;
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .hero-kicker {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .hero-surplus {
+      margin: 0;
+      font-size: clamp(2rem, 3.2vw, 2.5rem);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.1;
+      transition: color var(--transition-fast);
+    }
+
+    .status-label {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+
+    .status-good .hero-surplus { color: var(--status-good-text); }
+    .status-good .status-label {
+      color: var(--status-good-text);
+      background-color: var(--status-good-bg);
+      border-color: var(--status-good-border);
+    }
+
+    .status-warn .hero-surplus { color: var(--status-warn-text); }
+    .status-warn .status-label {
+      color: var(--status-warn-text);
+      background-color: var(--status-warn-bg);
+      border-color: var(--status-warn-border);
+    }
+
+    .status-bad .hero-surplus { color: var(--status-bad-text); }
+    .status-bad .status-label {
+      color: var(--status-bad-text);
+      background-color: var(--status-bad-bg);
+      border-color: var(--status-bad-border);
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      padding: 16px 0;
+      border-top: 1px solid var(--border-hairline);
+      border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .kpi-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .kpi-label {
+      font-size: 0.8125rem;
+      color: var(--text-muted);
+    }
+
+    .kpi-value {
+      font-size: 1.1875rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .kpi-value.is-good { color: var(--status-good-text); }
+    .kpi-value.is-warn { color: var(--status-warn-text); }
+    .kpi-value.is-bad { color: var(--status-bad-text); }
+
+    /* Visualization Block */
+    .viz-section {
+      padding-top: 18px;
+    }
+
+    .viz-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .viz-title {
+      margin: 0;
+      font-size: 0.9375rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .segmented-tabs {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: var(--radius-sm);
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+      gap: 2px;
+    }
+
+    .tab-btn {
+      min-height: 30px;
+      padding: 4px 12px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color var(--transition-fast), color var(--transition-fast);
+    }
+
+    .tab-btn[aria-selected="true"] {
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    /* Stacked Horizontal Bar */
+    .stacked-bar-wrap {
+      padding: 6px 0 4px;
+    }
+
+    .stacked-bar {
+      display: flex;
+      width: 100%;
+      height: 22px;
+      border-radius: 7px;
+      overflow: hidden;
+      background-color: var(--bg-subtle);
+      gap: 2px;
+    }
+
+    .bar-segment {
+      height: 100%;
+      min-width: 0;
+      transition: flex-grow 200ms cubic-bezier(0.16, 1, 0.3, 1), opacity var(--transition-fast);
+    }
+
+    .bar-segment:hover {
+      opacity: 0.88;
+    }
+
+    /* SVG Donut */
+    .donut-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 0 4px;
+    }
+
+    .donut-svg-box {
+      position: relative;
+      width: 156px;
+      height: 156px;
+    }
+
+    .donut-svg {
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+    }
+
+    .donut-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      pointer-events: none;
+      padding: 16px;
+    }
+
+    .donut-center-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .donut-center-value {
+      font-size: 1.0625rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    /* Legend */
+    .viz-legend {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .legend-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.875rem;
+    }
+
+    .legend-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .legend-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .legend-name {
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .legend-values {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .legend-pct {
+      min-width: 46px;
+      text-align: right;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    /* Action Bar */
+    .actions-card {
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .actions-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .actions-note {
+      margin: 2px 0 0;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* Responsive Mobile & Tablet */
+    @media (max-width: 959px) {
+      .workspace-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .summary-column {
+        position: static;
+        order: -1;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .app-shell {
+        padding: 16px 16px 40px;
+      }
+
+      .topbar {
+        gap: 12px;
+        margin-bottom: 18px;
+      }
+
+      .btn, .btn-icon {
+        min-height: 44px;
+      }
+
+      .btn-icon {
+        width: 44px;
+        height: 44px;
+      }
+
+      .income-card,
+      .hero-card,
+      .actions-card {
+        padding: 16px;
+      }
+
+      .accordion-trigger {
+        padding: 14px 16px;
+      }
+
+      .accordion-panel,
+      .extra-expenses-body {
+        padding: 4px 16px 16px;
+      }
+
+      .expense-controls {
+        grid-template-columns: minmax(0, 1fr) 108px;
+        gap: 10px;
+      }
+
+      .dynamic-row {
+        grid-template-columns: minmax(0, 1fr) 110px 40px;
+      }
+
+      .actions-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <h1 class="brand-title">Haushaltsbudget</h1>
+      <div class="topbar-actions">
+        <button type="button" id="themeToggleBtn" class="btn-icon" aria-label="Farbschema wechseln" title="Hell-/Dunkelmodus wechseln">
+          <svg id="themeIconSun" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden>
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg id="themeIconMoon" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" hidden>
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+          </svg>
+        </button>
+        <button type="button" id="resetBtn" class="btn btn-ghost">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+          <span id="resetBtnLabel">Reset</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="page-intro">
+      <h2 class="page-headline">Wohnungs-Machbarkeitscheck</h2>
+      <p class="page-subtitle">Passt die Wohnung ins monatliche Budget? Alle Beträge aktualisieren sich live in Euro pro Monat.</p>
+    </section>
+
+    <main class="workspace-grid">
+      <!-- Left Column: Inputs -->
+      <div class="inputs-column">
+        <!-- Income Card -->
+        <section class="card income-card" aria-labelledby="nettoLabel">
+          <div class="income-header">
+            <label id="nettoLabel" for="nettoInput" class="income-label">Haushaltsnetto pro Monat (€)</label>
+            <span id="totalIncomeHint" class="income-total-hint tabular" hidden>Gesamt: 4.647 €</span>
+          </div>
+          <div class="netto-input-wrap">
+            <input
+              id="nettoInput"
+              class="netto-input tabular"
+              type="number"
+              min="0"
+              step="50"
+              inputmode="numeric"
+              value="4647"
+            />
+            <span class="currency-suffix">€</span>
+          </div>
+
+          <div id="extraIncomeList" class="dynamic-list" aria-label="Sonstige Einnahmen"></div>
+
+          <div class="add-row-action">
+            <button type="button" id="addIncomeBtn" class="btn btn-add">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 5v14M5 12h14"></path>
+              </svg>
+              <span>Sonstige Einnahme hinzufügen</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Category 1: Wohnen & Energie -->
+        <section class="card category-card" style="--cat-color: var(--accent-wohnen);">
+          <button type="button" class="accordion-trigger" aria-expanded="true" aria-controls="panel-wohnen">
+            <span class="category-title-group">
+              <span class="category-swatch" aria-hidden="true"></span>
+              <span class="category-name">Wohnen &amp; Energie</span>
+            </span>
+            <span class="category-right">
+              <span id="sumWohnen" class="category-sum tabular">2.325 €</span>
+              <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m6 9 6 6 6-6"></path>
+              </svg>
+            </span>
+          </button>
+          <div id="panel-wohnen" class="accordion-panel">
+            <!-- Miete -->
+            <div class="expense-item">
+              <div class="expense-top">
+                <div class="expense-label-wrap">
+                  <label id="mieteLabel" for="mieteInput" class="expense-label">Kaltmiete</label>
+                  <button
+                    type="button"
+                    id="rentModeBtn"
+                    class="mode-switch-btn"
+                    aria-pressed="false"
+                    title="Zwischen Kaltmiete und Warmmiete wechseln"
+                  >
+                    <span id="rentModeBtnText">Zu Warmmiete wechseln</span>
+                  </button>
+                </div>
+              </div>
+              <div class="expense-controls">
+                <div class="slider-wrap">
+                  <input id="mieteSlider" class="range-slider" type="range" min="500" max="3000" step="50" value="1675" aria-label="Miete Schieberegler" />
+                  <div class="range-bounds tabular"><span>500 €</span><span>3.000 €</span></div>
+                </div>
+                <div class="amount-input-box">
+                  <input id="mieteInput" class="number-input tabular" type="number" min="0" step="50" inputmode="numeric" value="1675" />
+                  <span class="amount-unit">€</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Nebenkosten & Heizung -->
+            <div id="nkRow" class="expense-item">
+              <div class="expense-top">
+                <div class="expense-label-wrap">
+                  <label for="nkInput" class="expense-label">Nebenkosten &amp; Heizung</label>
+                  <span id="nkDisabledHint" class="expense-subnote" hidden>In Warmmiete enthalten</span>
+                </div>
+              </div>
+              <div class="expense-controls">
+                <div class="slider-wrap">
+                  <input id="nkSlider" class="range-slider" type="range" min="0" max="1000" step="25" value="500" aria-label="Nebenkosten Schieberegler" />
+                  <div class="range-bounds tabular"><span>0 €</span><span>1.000 €</span></div>
+                </div>
+                <div class="amount-input-box">
+                  <input id="nkInput" class="number-input tabular" type="number" min="0" step="25" inputmode="numeric" value="500" />
+                  <span class="amount-unit">€</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Strom, Internet & Mobilfunk -->
+            <div class="expense-item">
+              <div class="expense-top">
+                <div class="expense-label-wrap">
+                  <label for="stromInput" class="expense-label">Strom, Internet &amp; Mobilfunk</label>
+                </div>
+              </div>
+              <div class="expense-controls">
+                <div class="slider-wrap">
+                  <input id="stromSlider" class="range-slider" type="range" min="50" max="500" step="10" value="150" aria-label="Strom, Internet und Mobilfunk Schieberegler" />
+                  <div class="range-bounds tabular"><span>50 €</span><span>500 €</span></div>
+                </div>
+                <div class="amount-input-box">
+                  <input id="stromInput" class="number-input tabular" type="number" min="0" step="10" inputmode="numeric" value="150" />
+                  <span class="amount-unit">€</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Category 2: Lebensmittel & Verträge -->
+        <section class="card category-card" style="--cat-color: var(--accent-leben);">
+          <button type="button" class="accordion-trigger" aria-expanded="true" aria-controls="panel-leben">
+            <span class="category-title-group">
+              <span class="category-swatch" aria-hidden="true"></span>
+              <span class="category-name">Lebensmittel &amp; Verträge</span>
+            </span>
+            <span class="category-right">
+              <span id="sumLeben" class="category-sum tabular">800 €</span>
+              <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m6 9 6 6 6-6"></path>
+              </svg>
+            </span>
+          </button>
+          <div id="panel-leben" class="accordion-panel">
+            <!-- Lebensmittel & Drogerie -->
+            <div class="expense-item">
+              <div class="expense-top">
+                <div class="expense-label-wrap">
+                  <label for="essenInput" class="expense-label">Lebensmittel &amp; Drogerie</label>
+                </div>
+              </div>
+              <div class="expense-controls">
+                <div class="slider-wrap">
+                  <input id="essenSlider" class="range-slider" type="range" min="150" max="1500" step="25" value="650" aria-label="Lebensmittel und Drogerie Schieberegler" />
+                  <div class="range-bounds tabular"><span>150 €</span><span>1.500 €</span></div>
+                </div>
+                <div class="amount-input-box">
+                  <input id="essenInput" class="number-input tabular" type="number" min="0" step="25" inputmode="numeric" value="650" />
+                  <span class="amount-unit">€</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Versicherungen & Abos -->
+            <div class="expense-item">
+              <div class="expense-top">
+                <div class="expense-label-wrap">
+                  <label for="aboInput" class="expense-label">Versicherungen &amp; Abos</label>
+                </div>
+              </div>
+              <div class="expense-controls">
+                <div class="slider-wrap">
+                  <input id="aboSlider" class="range-slider" type="range" min="0" max="400" step="10" value="150" aria-label="Versicherungen und Abos Schieberegler" />
+                  <div class="range-bounds tabular"><span>0 €</span><span>400 €</span></div>
+                </div>
+                <div class="amount-input-box">
+                  <input id="aboInput" class="number-input tabular" type="number" min="0" step="10" inputmode="numeric" value="150" />
+                  <span class="amount-unit">€</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Category 3: Mobilität & Alltag -->
+        <section class="card category-card" style="--cat-color: var(--accent-mobil);">
+          <button type="button" class="accordion-trigger" aria-expanded="true" aria-controls="panel-mobil">
+            <span class="category-title-group">
+              <span class="category-swatch" aria-hidden="true"></span>
+              <span class="category-name">Mobilität &amp; Alltag</span>
+            </span>
+            <span class="category-right">
+              <span id="sumMobil" class="category-sum tabular">600 €</span>
+              <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m6 9 6 6 6-6"></path>
+              </svg>
+            </span>
+          </button>
+          <div id="panel-mobil" class="accordion-panel">
+            <!-- Auto, Sprit & ÖPNV -->
+            <div class="expense-item">
+              <div class="expense-top">
+                <div class="expense-label-wrap">
+                  <label for="mobilInput" class="expense-label">Auto, Sprit &amp; ÖPNV</label>
+                </div>
+              </div>
+              <div class="expense-controls">
+                <div class="slider-wrap">
+                  <input id="mobilSlider" class="range-slider" type="range" min="0" max="1000" step="25" value="250" aria-label="Auto, Sprit und ÖPNV Schieberegler" />
+                  <div class="range-bounds tabular"><span>0 €</span><span>1.000 €</span></div>
+                </div>
+                <div class="amount-input-box">
+                  <input id="mobilInput" class="number-input tabular" type="number" min="0" step="25" inputmode="numeric" value="250" />
+                  <span class="amount-unit">€</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Freizeit, Kleidung & Sonstiges -->
+            <div class="expense-item">
+              <div class="expense-top">
+                <div class="expense-label-wrap">
+                  <label for="freizeitInput" class="expense-label">Freizeit, Kleidung &amp; Sonstiges</label>
+                </div>
+              </div>
+              <div class="expense-controls">
+                <div class="slider-wrap">
+                  <input id="freizeitSlider" class="range-slider" type="range" min="0" max="1500" step="25" value="350" aria-label="Freizeit, Kleidung und Sonstiges Schieberegler" />
+                  <div class="range-bounds tabular"><span>0 €</span><span>1.500 €</span></div>
+                </div>
+                <div class="amount-input-box">
+                  <input id="freizeitInput" class="number-input tabular" type="number" min="0" step="25" inputmode="numeric" value="350" />
+                  <span class="amount-unit">€</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Dynamic Extra Expenses -->
+        <section class="card category-card" style="--cat-color: var(--accent-extra);">
+          <button type="button" class="accordion-trigger" aria-expanded="true" aria-controls="panel-extra">
+            <span class="category-title-group">
+              <span class="category-swatch" aria-hidden="true"></span>
+              <span class="category-name">Weitere Ausgaben</span>
+            </span>
+            <span class="category-right">
+              <span id="sumExtra" class="category-sum tabular">0 €</span>
+              <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m6 9 6 6 6-6"></path>
+              </svg>
+            </span>
+          </button>
+          <div id="panel-extra" class="extra-expenses-body">
+            <p id="extraExpenseEmptyHint" class="extra-empty-hint">Optionale individuelle Posten wie Tiefgarage, Kita, Kreditrate oder Sparplan.</p>
+            <div id="extraExpenseList" class="dynamic-list" aria-label="Zusätzliche Ausgaben"></div>
+            <div class="add-row-action">
+              <button type="button" id="addExpenseBtn" class="btn btn-add">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 5v14M5 12h14"></path>
+                </svg>
+                <span>Zusätzliche Ausgabe</span>
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: Live Hero Card & Actions -->
+      <aside class="summary-column" aria-label="Budget-Auswertung">
+        <section id="heroCard" class="card hero-card status-warn">
+          <div class="hero-top">
+            <div>
+              <span class="hero-kicker">Monatlicher Überschuss / Puffer</span>
+              <p id="heroSurplus" class="hero-surplus tabular">922 €</p>
+            </div>
+            <span id="statusLabel" class="status-label">Knapper Puffer</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-item">
+              <span class="kpi-label">Monatliche Ausgaben</span>
+              <span id="kpiExpenses" class="kpi-value tabular">3.725 €</span>
+            </div>
+            <div class="kpi-item">
+              <span class="kpi-label">Sparquote</span>
+              <span id="kpiSavingsRate" class="kpi-value tabular">19,8 %</span>
+            </div>
+            <div class="kpi-item">
+              <span class="kpi-label">Warmmieten-Anteil</span>
+              <span id="kpiRentShare" class="kpi-value tabular">46,8 %</span>
+            </div>
+            <div class="kpi-item">
+              <span class="kpi-label">Gesamteinnahmen</span>
+              <span id="kpiTotalIncome" class="kpi-value tabular">4.647 €</span>
+            </div>
+          </div>
+
+          <div class="viz-section">
+            <div class="viz-header">
+              <h3 class="viz-title">Ausgabenverteilung</h3>
+              <div class="segmented-tabs" role="tablist" aria-label="Diagramm-Ansicht">
+                <button type="button" id="tabBar" class="tab-btn" role="tab" aria-selected="true" aria-controls="viewBar">Balken</button>
+                <button type="button" id="tabDonut" class="tab-btn" role="tab" aria-selected="false" aria-controls="viewDonut">Donut</button>
+              </div>
+            </div>
+
+            <div id="viewBar" class="stacked-bar-wrap" role="tabpanel" aria-labelledby="tabBar">
+              <div id="stackedBar" class="stacked-bar" aria-label="Gestapeltes Balkendiagramm der Ausgaben"></div>
+            </div>
+
+            <div id="viewDonut" class="donut-wrap" role="tabpanel" aria-labelledby="tabDonut" hidden>
+              <div class="donut-svg-box">
+                <svg id="donutSvg" class="donut-svg" viewBox="0 0 120 120" aria-label="Donut-Diagramm der Ausgaben">
+                  <circle cx="60" cy="60" r="46" fill="none" stroke="var(--bg-subtle)" stroke-width="16"></circle>
+                  <g id="donutSegments"></g>
+                </svg>
+                <div class="donut-center">
+                  <span class="donut-center-label">Ausgaben</span>
+                  <span id="donutTotalValue" class="donut-center-value tabular">3.725 €</span>
+                </div>
+              </div>
+            </div>
+
+            <div id="vizLegend" class="viz-legend"></div>
+          </div>
+        </section>
+
+        <section class="card actions-card" aria-label="Teilen und Exportieren">
+          <div class="actions-row">
+            <button type="button" id="shareBtn" class="btn btn-primary">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+              </svg>
+              <span id="shareBtnLabel">Teilen</span>
+            </button>
+            <button type="button" id="copySummaryBtn" class="btn">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect>
+                <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+              </svg>
+              <span id="copySummaryBtnLabel">Zusammenfassung kopieren</span>
+            </button>
+          </div>
+          <p class="actions-note">Änderungen werden automatisch lokal im Browser gespeichert.</p>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const STORAGE_KEY = "haushaltsbudget_state_v1";
+      const THEME_STORAGE_KEY = "haushaltsbudget_theme_v1";
+
+      const DEFAULTS = {
+        netto: 4647,
+        mietModus: "kalt",
+        miete: 1675,
+        nk: 500,
+        strom: 150,
+        essen: 650,
+        abo: 150,
+        mobil: 250,
+        freizeit: 350,
+        extraIncomes: [],
+        extraExpenses: [],
+        chartTab: "bar"
+      };
+
+      const FIELD_CONFIG = [
+        { key: "miete", sliderId: "mieteSlider", inputId: "mieteInput", min: 500, max: 3000 },
+        { key: "nk", sliderId: "nkSlider", inputId: "nkInput", min: 0, max: 1000 },
+        { key: "strom", sliderId: "stromSlider", inputId: "stromInput", min: 50, max: 500 },
+        { key: "essen", sliderId: "essenSlider", inputId: "essenInput", min: 150, max: 1500 },
+        { key: "abo", sliderId: "aboSlider", inputId: "aboInput", min: 0, max: 400 },
+        { key: "mobil", sliderId: "mobilSlider", inputId: "mobilInput", min: 0, max: 1000 },
+        { key: "freizeit", sliderId: "freizeitSlider", inputId: "freizeitInput", min: 0, max: 1500 }
+      ];
+
+      let nextRowId = 1;
+      let state = cloneDefaults();
+
+      function cloneDefaults() {
+        return {
+          netto: DEFAULTS.netto,
+          mietModus: DEFAULTS.mietModus,
+          miete: DEFAULTS.miete,
+          nk: DEFAULTS.nk,
+          strom: DEFAULTS.strom,
+          essen: DEFAULTS.essen,
+          abo: DEFAULTS.abo,
+          mobil: DEFAULTS.mobil,
+          freizeit: DEFAULTS.freizeit,
+          extraIncomes: [],
+          extraExpenses: [],
+          chartTab: DEFAULTS.chartTab
+        };
+      }
+
+      // Formatters (German locale)
+      const euroFormatter = new Intl.NumberFormat("de-DE", {
+        maximumFractionDigits: 0
+      });
+
+      const percentFormatter = new Intl.NumberFormat("de-DE", {
+        minimumFractionDigits: 1,
+        maximumFractionDigits: 1
+      });
+
+      function formatEuro(val) {
+        return euroFormatter.format(Math.round(val)) + " €";
+      }
+
+      function formatPercent(val) {
+        return percentFormatter.format(val) + " %";
+      }
+
+      function sanitizeNonNegative(val, fallback) {
+        const num = Number(val);
+        if (!Number.isFinite(num) || num < 0) return fallback;
+        return Math.round(num);
+      }
+
+      function sanitizeDynamicList(rawList) {
+        if (!Array.isArray(rawList)) return [];
+        return rawList
+          .filter(function (item) { return item && typeof item === "object"; })
+          .map(function (item) {
+            return {
+              id: "row_" + (nextRowId++),
+              label: typeof item.l === "string" ? item.l.slice(0, 60) : (typeof item.label === "string" ? item.label.slice(0, 60) : ""),
+              amount: sanitizeNonNegative(item.a !== undefined ? item.a : item.amount, 0)
+            };
+          });
+      }
+
+      // Theme management (auto system preference + manual override)
+      const systemDarkQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+      const themeToggleBtn = document.getElementById("themeToggleBtn");
+      const themeIconSun = document.getElementById("themeIconSun");
+      const themeIconMoon = document.getElementById("themeIconMoon");
+
+      function getEffectiveTheme() {
+        const saved = localStorage.getItem(THEME_STORAGE_KEY);
+        if (saved === "light" || saved === "dark") return saved;
+        return systemDarkQuery && systemDarkQuery.matches ? "dark" : "light";
+      }
+
+      function applyTheme(theme) {
+        document.documentElement.setAttribute("data-theme", theme);
+        const isDark = theme === "dark";
+        themeIconSun.hidden = !isDark;
+        themeIconMoon.hidden = isDark;
+        themeToggleBtn.setAttribute(
+          "aria-label",
+          isDark ? "Zu hellem Modus wechseln" : "Zu dunklem Modus wechseln"
+        );
+      }
+
+      themeToggleBtn.addEventListener("click", function () {
+        const current = document.documentElement.getAttribute("data-theme") || getEffectiveTheme();
+        const next = current === "dark" ? "light" : "dark";
+        try {
+          localStorage.setItem(THEME_STORAGE_KEY, next);
+        } catch (e) {}
+        applyTheme(next);
+      });
+
+      if (systemDarkQuery && typeof systemDarkQuery.addEventListener === "function") {
+        systemDarkQuery.addEventListener("change", function () {
+          let saved = null;
+          try { saved = localStorage.getItem(THEME_STORAGE_KEY); } catch (e) {}
+          if (saved !== "light" && saved !== "dark") {
+            applyTheme(systemDarkQuery.matches ? "dark" : "light");
+          }
+        });
+      }
+
+      // Load initial state: URL Query Params > localStorage > Defaults
+      function loadInitialState() {
+        const params = new URLSearchParams(window.location.search);
+        const urlKeys = ["netto", "miete", "nk", "strom", "essen", "abo", "mobil", "freizeit", "modus", "ein", "aus"];
+        const hasUrlParams = urlKeys.some(function (k) { return params.has(k); });
+
+        if (hasUrlParams) {
+          const next = cloneDefaults();
+          if (params.has("netto")) next.netto = sanitizeNonNegative(params.get("netto"), DEFAULTS.netto);
+          if (params.get("modus") === "warm") next.mietModus = "warm";
+          FIELD_CONFIG.forEach(function (cfg) {
+            if (params.has(cfg.key)) {
+              next[cfg.key] = sanitizeNonNegative(params.get(cfg.key), DEFAULTS[cfg.key]);
+            }
+          });
+          if (params.has("ein")) {
+            try {
+              next.extraIncomes = sanitizeDynamicList(JSON.parse(params.get("ein")));
+            } catch (e) {}
+          }
+          if (params.has("aus")) {
+            try {
+              next.extraExpenses = sanitizeDynamicList(JSON.parse(params.get("aus")));
+            } catch (e) {}
+          }
+          return next;
+        }
+
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === "object") {
+              const next = cloneDefaults();
+              next.netto = sanitizeNonNegative(parsed.netto, DEFAULTS.netto);
+              next.mietModus = parsed.mietModus === "warm" ? "warm" : "kalt";
+              next.chartTab = parsed.chartTab === "donut" ? "donut" : "bar";
+              FIELD_CONFIG.forEach(function (cfg) {
+                next[cfg.key] = sanitizeNonNegative(parsed[cfg.key], DEFAULTS[cfg.key]);
+              });
+              next.extraIncomes = sanitizeDynamicList(parsed.extraIncomes);
+              next.extraExpenses = sanitizeDynamicList(parsed.extraExpenses);
+              return next;
+            }
+          }
+        } catch (e) {}
+
+        return cloneDefaults();
+      }
+
+      function persistState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            netto: state.netto,
+            mietModus: state.mietModus,
+            miete: state.miete,
+            nk: state.nk,
+            strom: state.strom,
+            essen: state.essen,
+            abo: state.abo,
+            mobil: state.mobil,
+            freizeit: state.freizeit,
+            extraIncomes: state.extraIncomes.map(function (i) { return { label: i.label, amount: i.amount }; }),
+            extraExpenses: state.extraExpenses.map(function (i) { return { label: i.label, amount: i.amount }; }),
+            chartTab: state.chartTab
+          }));
+        } catch (e) {}
+      }
+
+      // DOM References
+      const nettoInput = document.getElementById("nettoInput");
+      const totalIncomeHint = document.getElementById("totalIncomeHint");
+      const extraIncomeListEl = document.getElementById("extraIncomeList");
+      const addIncomeBtn = document.getElementById("addIncomeBtn");
+
+      const mieteLabel = document.getElementById("mieteLabel");
+      const rentModeBtn = document.getElementById("rentModeBtn");
+      const rentModeBtnText = document.getElementById("rentModeBtnText");
+      const nkRow = document.getElementById("nkRow");
+      const nkSlider = document.getElementById("nkSlider");
+      const nkInput = document.getElementById("nkInput");
+      const nkDisabledHint = document.getElementById("nkDisabledHint");
+
+      const sumWohnenEl = document.getElementById("sumWohnen");
+      const sumLebenEl = document.getElementById("sumLeben");
+      const sumMobilEl = document.getElementById("sumMobil");
+      const sumExtraEl = document.getElementById("sumExtra");
+
+      const extraExpenseListEl = document.getElementById("extraExpenseList");
+      const extraExpenseEmptyHint = document.getElementById("extraExpenseEmptyHint");
+      const addExpenseBtn = document.getElementById("addExpenseBtn");
+
+      const heroCard = document.getElementById("heroCard");
+      const heroSurplusEl = document.getElementById("heroSurplus");
+      const statusLabelEl = document.getElementById("statusLabel");
+      const kpiExpensesEl = document.getElementById("kpiExpenses");
+      const kpiSavingsRateEl = document.getElementById("kpiSavingsRate");
+      const kpiRentShareEl = document.getElementById("kpiRentShare");
+      const kpiTotalIncomeEl = document.getElementById("kpiTotalIncome");
+
+      const tabBarBtn = document.getElementById("tabBar");
+      const tabDonutBtn = document.getElementById("tabDonut");
+      const viewBar = document.getElementById("viewBar");
+      const viewDonut = document.getElementById("viewDonut");
+      const stackedBarEl = document.getElementById("stackedBar");
+      const donutSegmentsEl = document.getElementById("donutSegments");
+      const donutTotalValueEl = document.getElementById("donutTotalValue");
+      const vizLegendEl = document.getElementById("vizLegend");
+
+      const shareBtn = document.getElementById("shareBtn");
+      const shareBtnLabel = document.getElementById("shareBtnLabel");
+      const copySummaryBtn = document.getElementById("copySummaryBtn");
+      const copySummaryBtnLabel = document.getElementById("copySummaryBtnLabel");
+      const resetBtn = document.getElementById("resetBtn");
+      const resetBtnLabel = document.getElementById("resetBtnLabel");
+
+      // Calculations
+      function computeMetrics() {
+        const extraIncomeSum = state.extraIncomes.reduce(function (acc, item) {
+          return acc + (item.amount || 0);
+        }, 0);
+        const totalIncome = state.netto + extraIncomeSum;
+
+        const effectiveNk = state.mietModus === "warm" ? 0 : state.nk;
+        const wohnenSum = state.miete + effectiveNk + state.strom;
+        const lebenSum = state.essen + state.abo;
+        const mobilSum = state.mobil + state.freizeit;
+        const extraExpenseSum = state.extraExpenses.reduce(function (acc, item) {
+          return acc + (item.amount || 0);
+        }, 0);
+
+        const totalExpenses = wohnenSum + lebenSum + mobilSum + extraExpenseSum;
+        const surplus = totalIncome - totalExpenses;
+        const savingsRate = totalIncome > 0
+          ? (surplus / totalIncome) * 100
+          : (surplus < 0 ? -100 : 0);
+        const warmRent = state.miete + effectiveNk;
+        const rentShare = totalIncome > 0 ? (warmRent / totalIncome) * 100 : 0;
+
+        return {
+          extraIncomeSum: extraIncomeSum,
+          totalIncome: totalIncome,
+          effectiveNk: effectiveNk,
+          warmRent: warmRent,
+          wohnenSum: wohnenSum,
+          lebenSum: lebenSum,
+          mobilSum: mobilSum,
+          extraExpenseSum: extraExpenseSum,
+          totalExpenses: totalExpenses,
+          surplus: surplus,
+          savingsRate: savingsRate,
+          rentShare: rentShare
+        };
+      }
+
+      function updateSliderTrack(slider, min, max, value) {
+        const clamped = Math.min(max, Math.max(min, value));
+        const pct = max > min ? ((clamped - min) / (max - min)) * 100 : 0;
+        slider.style.background = "linear-gradient(to right, var(--cat-color) 0%, var(--cat-color) " + pct.toFixed(1) + "%, var(--bg-subtle) " + pct.toFixed(1) + "%, var(--bg-subtle) 100%)";
+      }
+
+      // Sync UI values from state (used on load & reset)
+      function syncBaseInputsFromState() {
+        nettoInput.value = state.netto;
+        FIELD_CONFIG.forEach(function (cfg) {
+          const slider = document.getElementById(cfg.sliderId);
+          const input = document.getElementById(cfg.inputId);
+          const val = state[cfg.key];
+          input.value = val;
+          slider.value = Math.min(cfg.max, Math.max(cfg.min, val));
+          updateSliderTrack(slider, cfg.min, cfg.max, val);
+        });
+        syncRentModeUI();
+        syncChartTabsUI();
+      }
+
+      function syncRentModeUI() {
+        const isWarm = state.mietModus === "warm";
+        mieteLabel.textContent = isWarm ? "Gesamtmiete / Warmmiete" : "Kaltmiete";
+        rentModeBtn.setAttribute("aria-pressed", String(isWarm));
+        rentModeBtnText.textContent = isWarm ? "Warmmiete aktiv (Kaltmiete wählen)" : "Zu Warmmiete wechseln";
+        nkSlider.disabled = isWarm;
+        nkInput.disabled = isWarm;
+        nkDisabledHint.hidden = !isWarm;
+        nkRow.classList.toggle("is-disabled", isWarm);
+      }
+
+      function syncChartTabsUI() {
+        const isDonut = state.chartTab === "donut";
+        tabBarBtn.setAttribute("aria-selected", String(!isDonut));
+        tabDonutBtn.setAttribute("aria-selected", String(isDonut));
+        viewBar.hidden = isDonut;
+        viewDonut.hidden = !isDonut;
+      }
+
+      // Render dynamic rows without losing focus on active edits
+      function renderDynamicRows(container, list, placeholderText, kind) {
+        container.innerHTML = "";
+        list.forEach(function (item) {
+          const row = document.createElement("div");
+          row.className = "dynamic-row";
+          row.dataset.id = item.id;
+
+          const labelInput = document.createElement("input");
+          labelInput.type = "text";
+          labelInput.className = "text-input";
+          labelInput.placeholder = placeholderText;
+          labelInput.value = item.label;
+          labelInput.maxLength = 60;
+          labelInput.setAttribute("aria-label", kind === "income" ? "Bezeichnung sonstige Einnahme" : "Bezeichnung zusätzliche Ausgabe");
+
+          const amountBox = document.createElement("div");
+          amountBox.className = "amount-input-box";
+
+          const amountInput = document.createElement("input");
+          amountInput.type = "number";
+          amountInput.className = "number-input tabular";
+          amountInput.min = "0";
+          amountInput.step = "10";
+          amountInput.inputMode = "numeric";
+          amountInput.value = item.amount === 0 ? "" : String(item.amount);
+          amountInput.placeholder = "0";
+          amountInput.setAttribute("aria-label", kind === "income" ? "Betrag sonstige Einnahme in Euro" : "Betrag zusätzliche Ausgabe in Euro");
+
+          const unit = document.createElement("span");
+          unit.className = "amount-unit";
+          unit.textContent = "€";
+
+          amountBox.appendChild(amountInput);
+          amountBox.appendChild(unit);
+
+          const removeBtn = document.createElement("button");
+          removeBtn.type = "button";
+          removeBtn.className = "btn-icon btn-remove";
+          removeBtn.setAttribute("aria-label", kind === "income" ? "Sonstige Einnahme entfernen" : "Zusätzliche Ausgabe entfernen");
+          removeBtn.title = "Entfernen";
+          removeBtn.innerHTML = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>';
+
+          labelInput.addEventListener("input", function () {
+            item.label = labelInput.value;
+            persistState();
+          });
+
+          amountInput.addEventListener("input", function () {
+            item.amount = amountInput.value === "" ? 0 : sanitizeNonNegative(amountInput.value, 0);
+            updateCalculationsAndCharts();
+            persistState();
+          });
+
+          removeBtn.addEventListener("click", function () {
+            if (kind === "income") {
+              state.extraIncomes = state.extraIncomes.filter(function (entry) { return entry.id !== item.id; });
+              renderDynamicRows(extraIncomeListEl, state.extraIncomes, "z. B. Kindergeld, Nebenjob", "income");
+            } else {
+              state.extraExpenses = state.extraExpenses.filter(function (entry) { return entry.id !== item.id; });
+              renderDynamicRows(extraExpenseListEl, state.extraExpenses, "z. B. Kita, Kreditrate, Stellplatz", "expense");
+            }
+            updateCalculationsAndCharts();
+            persistState();
+          });
+
+          row.appendChild(labelInput);
+          row.appendChild(amountBox);
+          row.appendChild(removeBtn);
+          container.appendChild(row);
+        });
+
+        if (kind === "expense") {
+          extraExpenseEmptyHint.hidden = list.length > 0;
+        }
+      }
+
+      // Render KPIs, Category Sums, Bar & Donut Charts
+      function updateCalculationsAndCharts() {
+        const m = computeMetrics();
+
+        // Category sums
+        sumWohnenEl.textContent = formatEuro(m.wohnenSum);
+        sumLebenEl.textContent = formatEuro(m.lebenSum);
+        sumMobilEl.textContent = formatEuro(m.mobilSum);
+        sumExtraEl.textContent = formatEuro(m.extraExpenseSum);
+
+        // Income hint
+        if (state.extraIncomes.length > 0) {
+          totalIncomeHint.hidden = false;
+          totalIncomeHint.textContent = "Gesamt: " + formatEuro(m.totalIncome);
+        } else {
+          totalIncomeHint.hidden = true;
+        }
+
+        // Hero Card status & values
+        heroSurplusEl.textContent = formatEuro(m.surplus);
+        kpiExpensesEl.textContent = formatEuro(m.totalExpenses);
+        kpiSavingsRateEl.textContent = formatPercent(m.savingsRate);
+        kpiRentShareEl.textContent = formatPercent(m.rentShare);
+        kpiTotalIncomeEl.textContent = formatEuro(m.totalIncome);
+        donutTotalValueEl.textContent = formatEuro(m.totalExpenses);
+
+        heroCard.classList.remove("status-good", "status-warn", "status-bad");
+        kpiSavingsRateEl.classList.remove("is-good", "is-warn", "is-bad");
+
+        if (m.surplus < 0 || m.savingsRate < 0) {
+          heroCard.classList.add("status-bad");
+          kpiSavingsRateEl.classList.add("is-bad");
+          statusLabelEl.textContent = "Monatliches Defizit";
+        } else if (m.savingsRate >= 20) {
+          heroCard.classList.add("status-good");
+          kpiSavingsRateEl.classList.add("is-good");
+          statusLabelEl.textContent = "Solider Puffer";
+        } else {
+          heroCard.classList.add("status-warn");
+          kpiSavingsRateEl.classList.add("is-warn");
+          statusLabelEl.textContent = "Knapper Puffer";
+        }
+
+        // Chart Segments
+        const categories = [
+          { name: "Wohnen & Energie", value: m.wohnenSum, color: "var(--accent-wohnen)" },
+          { name: "Lebensmittel & Verträge", value: m.lebenSum, color: "var(--accent-leben)" },
+          { name: "Mobilität & Alltag", value: m.mobilSum, color: "var(--accent-mobil)" }
+        ];
+
+        if (m.extraExpenseSum > 0 || state.extraExpenses.length > 0) {
+          categories.push({
+            name: "Weitere Ausgaben",
+            value: m.extraExpenseSum,
+            color: "var(--accent-extra)"
+          });
+        }
+
+        // 1. Stacked Horizontal Bar
+        stackedBarEl.innerHTML = "";
+        if (m.totalExpenses > 0) {
+          categories.forEach(function (cat) {
+            if (cat.value <= 0) return;
+            const seg = document.createElement("div");
+            seg.className = "bar-segment";
+            seg.style.flexGrow = String(cat.value);
+            seg.style.flexBasis = "0";
+            seg.style.backgroundColor = cat.color;
+            const pct = (cat.value / m.totalExpenses) * 100;
+            seg.title = cat.name + ": " + formatEuro(cat.value) + " (" + formatPercent(pct) + ")";
+            stackedBarEl.appendChild(seg);
+          });
+        }
+
+        // 2. SVG Donut Chart
+        donutSegmentsEl.innerHTML = "";
+        const radius = 46;
+        const circumference = 2 * Math.PI * radius;
+        if (m.totalExpenses > 0) {
+          let offset = 0;
+          categories.forEach(function (cat) {
+            if (cat.value <= 0) return;
+            const fraction = cat.value / m.totalExpenses;
+            const dashLength = fraction * circumference;
+            const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+            circle.setAttribute("cx", "60");
+            circle.setAttribute("cy", "60");
+            circle.setAttribute("r", String(radius));
+            circle.setAttribute("fill", "none");
+            circle.setAttribute("stroke", cat.color);
+            circle.setAttribute("stroke-width", "16");
+            circle.setAttribute("stroke-dasharray", dashLength.toFixed(2) + " " + circumference.toFixed(2));
+            circle.setAttribute("stroke-dashoffset", (-offset).toFixed(2));
+            donutSegmentsEl.appendChild(circle);
+            offset += dashLength;
+          });
+        }
+
+        // 3. Shared Legend
+        vizLegendEl.innerHTML = "";
+        categories.forEach(function (cat) {
+          const pct = m.totalExpenses > 0 ? (cat.value / m.totalExpenses) * 100 : 0;
+          const row = document.createElement("div");
+          row.className = "legend-row";
+
+          row.innerHTML =
+            '<span class="legend-left">' +
+              '<span class="legend-swatch" style="background-color: ' + cat.color + ';"></span>' +
+              '<span class="legend-name"></span>' +
+            '</span>' +
+            '<span class="legend-values tabular">' +
+              '<span>' + formatEuro(cat.value) + '</span>' +
+              '<span class="legend-pct">' + formatPercent(pct) + '</span>' +
+            '</span>';
+
+          row.querySelector(".legend-name").textContent = cat.name;
+          vizLegendEl.appendChild(row);
+        });
+      }
+
+      // Wire Base Inputs (Netto + Sliders <-> Number Inputs)
+      nettoInput.addEventListener("input", function () {
+        state.netto = nettoInput.value === "" ? 0 : sanitizeNonNegative(nettoInput.value, 0);
+        updateCalculationsAndCharts();
+        persistState();
+      });
+
+      FIELD_CONFIG.forEach(function (cfg) {
+        const slider = document.getElementById(cfg.sliderId);
+        const input = document.getElementById(cfg.inputId);
+
+        slider.addEventListener("input", function () {
+          const val = sanitizeNonNegative(slider.value, DEFAULTS[cfg.key]);
+          state[cfg.key] = val;
+          input.value = val;
+          updateSliderTrack(slider, cfg.min, cfg.max, val);
+          updateCalculationsAndCharts();
+          persistState();
+        });
+
+        input.addEventListener("input", function () {
+          const val = input.value === "" ? 0 : sanitizeNonNegative(input.value, 0);
+          state[cfg.key] = val;
+          slider.value = Math.min(cfg.max, Math.max(cfg.min, val));
+          updateSliderTrack(slider, cfg.min, cfg.max, val);
+          updateCalculationsAndCharts();
+          persistState();
+        });
+      });
+
+      // Rent Mode Toggle (Kaltmiete <-> Warmmiete)
+      rentModeBtn.addEventListener("click", function () {
+        state.mietModus = state.mietModus === "kalt" ? "warm" : "kalt";
+        syncRentModeUI();
+        updateCalculationsAndCharts();
+        persistState();
+      });
+
+      // Accordions
+      document.querySelectorAll(".accordion-trigger").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const expanded = btn.getAttribute("aria-expanded") === "true";
+          const panelId = btn.getAttribute("aria-controls");
+          const panel = document.getElementById(panelId);
+          btn.setAttribute("aria-expanded", String(!expanded));
+          panel.hidden = expanded;
+        });
+      });
+
+      // Chart Tabs
+      tabBarBtn.addEventListener("click", function () {
+        state.chartTab = "bar";
+        syncChartTabsUI();
+        persistState();
+      });
+
+      tabDonutBtn.addEventListener("click", function () {
+        state.chartTab = "donut";
+        syncChartTabsUI();
+        persistState();
+      });
+
+      // Add Dynamic Income / Expense Rows
+      addIncomeBtn.addEventListener("click", function () {
+        const newItem = { id: "row_" + (nextRowId++), label: "", amount: 0 };
+        state.extraIncomes.push(newItem);
+        renderDynamicRows(extraIncomeListEl, state.extraIncomes, "z. B. Kindergeld, Nebenjob", "income");
+        updateCalculationsAndCharts();
+        persistState();
+        const addedRow = extraIncomeListEl.lastElementChild;
+        if (addedRow) {
+          const firstInput = addedRow.querySelector("input");
+          if (firstInput) firstInput.focus();
+        }
+      });
+
+      addExpenseBtn.addEventListener("click", function () {
+        const panelExtra = document.getElementById("panel-extra");
+        const triggerExtra = document.querySelector('[aria-controls="panel-extra"]');
+        if (panelExtra.hidden) {
+          panelExtra.hidden = false;
+          triggerExtra.setAttribute("aria-expanded", "true");
+        }
+        const newItem = { id: "row_" + (nextRowId++), label: "", amount: 0 };
+        state.extraExpenses.push(newItem);
+        renderDynamicRows(extraExpenseListEl, state.extraExpenses, "z. B. Kita, Kreditrate, Stellplatz", "expense");
+        updateCalculationsAndCharts();
+        persistState();
+        const addedRow = extraExpenseListEl.lastElementChild;
+        if (addedRow) {
+          const firstInput = addedRow.querySelector("input");
+          if (firstInput) firstInput.focus();
+        }
+      });
+
+      // Clipboard helper with reliable fallback
+      function copyToClipboard(text) {
+        if (navigator.clipboard && window.isSecureContext) {
+          return navigator.clipboard.writeText(text).catch(function () {
+            return fallbackCopy(text);
+          });
+        }
+        return Promise.resolve(fallbackCopy(text));
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+        } finally {
+          document.body.removeChild(ta);
+        }
+      }
+
+      function showTemporaryLabel(el, originalText, feedbackText) {
+        el.textContent = feedbackText;
+        clearTimeout(el._resetTimer);
+        el._resetTimer = setTimeout(function () {
+          el.textContent = originalText;
+        }, 2000);
+      }
+
+      // Share URL builder
+      function buildShareUrl() {
+        const params = new URLSearchParams();
+        params.set("netto", String(state.netto));
+        params.set("modus", state.mietModus);
+        params.set("miete", String(state.miete));
+        params.set("nk", String(state.nk));
+        params.set("strom", String(state.strom));
+        params.set("essen", String(state.essen));
+        params.set("abo", String(state.abo));
+        params.set("mobil", String(state.mobil));
+        params.set("freizeit", String(state.freizeit));
+
+        const cleanIncomes = state.extraIncomes
+          .filter(function (i) { return i.label.trim() !== "" || i.amount > 0; })
+          .map(function (i) { return { l: i.label.trim(), a: i.amount }; });
+        if (cleanIncomes.length > 0) {
+          params.set("ein", JSON.stringify(cleanIncomes));
+        }
+
+        const cleanExpenses = state.extraExpenses
+          .filter(function (i) { return i.label.trim() !== "" || i.amount > 0; })
+          .map(function (i) { return { l: i.label.trim(), a: i.amount }; });
+        if (cleanExpenses.length > 0) {
+          params.set("aus", JSON.stringify(cleanExpenses));
+        }
+
+        const baseUrl = window.location.href.split("?")[0].split("#")[0];
+        return baseUrl + "?" + params.toString();
+      }
+
+      shareBtn.addEventListener("click", function () {
+        const url = buildShareUrl();
+        try {
+          window.history.replaceState(null, "", url);
+        } catch (e) {}
+        copyToClipboard(url).then(function () {
+          showTemporaryLabel(shareBtnLabel, "Teilen", "Link kopiert");
+        });
+      });
+
+      // Summary Text for WhatsApp / E-Mail
+      function buildSummaryText() {
+        const m = computeMetrics();
+        const lines = [];
+        lines.push("*Haushaltsbudget-Check (monatlich)*");
+        lines.push("");
+        lines.push("*Einnahmen*");
+        lines.push("• Haushaltsnetto: " + formatEuro(state.netto));
+        state.extraIncomes.forEach(function (item) {
+          if (item.label.trim() || item.amount > 0) {
+            lines.push("• " + (item.label.trim() || "Sonstige Einnahme") + ": " + formatEuro(item.amount));
+          }
+        });
+        if (state.extraIncomes.length > 0) {
+          lines.push("Gesamteinnahmen: " + formatEuro(m.totalIncome));
+        }
+
+        lines.push("");
+        lines.push("*Ausgaben*");
+        if (state.mietModus === "warm") {
+          lines.push("• Wohnen & Energie: " + formatEuro(m.wohnenSum) + " (Warmmiete " + formatEuro(state.miete) + ", Strom/Internet " + formatEuro(state.strom) + ")");
+        } else {
+          lines.push("• Wohnen & Energie: " + formatEuro(m.wohnenSum) + " (Kaltmiete " + formatEuro(state.miete) + ", NK/Heizung " + formatEuro(state.nk) + ", Strom/Internet " + formatEuro(state.strom) + ")");
+        }
+        lines.push("• Lebensmittel & Verträge: " + formatEuro(m.lebenSum) + " (Lebensmittel " + formatEuro(state.essen) + ", Vers./Abos " + formatEuro(state.abo) + ")");
+        lines.push("• Mobilität & Alltag: " + formatEuro(m.mobilSum) + " (Mobilität " + formatEuro(state.mobil) + ", Freizeit/Sonst. " + formatEuro(state.freizeit) + ")");
+
+        if (state.extraExpenses.length > 0) {
+          const validExtras = state.extraExpenses.filter(function (i) { return i.label.trim() || i.amount > 0; });
+          if (validExtras.length > 0) {
+            lines.push("• Weitere Ausgaben: " + formatEuro(m.extraExpenseSum));
+            validExtras.forEach(function (item) {
+              lines.push("  - " + (item.label.trim() || "Zusätzliche Ausgabe") + ": " + formatEuro(item.amount));
+            });
+          }
+        }
+
+        lines.push("");
+        lines.push("*Ergebnis*");
+        lines.push("• Monatliche Ausgaben: " + formatEuro(m.totalExpenses));
+        lines.push("• Überschuss / Puffer: " + formatEuro(m.surplus));
+        lines.push("• Sparquote: " + formatPercent(m.savingsRate));
+        lines.push("• Warmmieten-Anteil: " + formatPercent(m.rentShare));
+
+        return lines.join("\n");
+      }
+
+      copySummaryBtn.addEventListener("click", function () {
+        const text = buildSummaryText();
+        copyToClipboard(text).then(function () {
+          showTemporaryLabel(copySummaryBtnLabel, "Zusammenfassung kopieren", "Kopiert");
+        });
+      });
+
+      // Reset Button
+      resetBtn.addEventListener("click", function () {
+        state = cloneDefaults();
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+          if (window.location.search) {
+            window.history.replaceState(null, "", window.location.pathname);
+          }
+        } catch (e) {}
+        syncBaseInputsFromState();
+        renderDynamicRows(extraIncomeListEl, state.extraIncomes, "z. B. Kindergeld, Nebenjob", "income");
+        renderDynamicRows(extraExpenseListEl, state.extraExpenses, "z. B. Kita, Kreditrate, Stellplatz", "expense");
+        updateCalculationsAndCharts();
+        showTemporaryLabel(resetBtnLabel, "Reset", "Zurückgesetzt");
+      });
+
+      // Boot
+      applyTheme(getEffectiveTheme());
+      state = loadInitialState();
+      syncBaseInputsFromState();
+      renderDynamicRows(extraIncomeListEl, state.extraIncomes, "z. B. Kindergeld, Nebenjob", "income");
+      renderDynamicRows(extraExpenseListEl, state.extraExpenses, "z. B. Kita, Kreditrate, Stellplatz", "expense");
+      updateCalculationsAndCharts();
+    })();
+  </script>
+</body>
+</html>

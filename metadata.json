@@ -1,0 +1,6 @@
+{
+  "name": "Haushaltsbudget-Rechner",
+  "description": "Interaktiver Haushaltsbudget-Rechner zur schnellen Prüfung der finanziellen Machbarkeit einer Wohnung mit Live-Kennzahlen, Diagrammen und Link-Sharing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
